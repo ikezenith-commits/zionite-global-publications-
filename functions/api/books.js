@@ -1,0 +1,2 @@
+import {catalog,json,cleanProduct} from "../_utils.js";
+export async function onRequestGet({env}){try{return json((await catalog(env)).map(cleanProduct))}catch{return json({message:"Bookshelf unavailable."},500)}}

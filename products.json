@@ -1,0 +1,42 @@
+[
+  {
+    "id": "bece-hot-prep",
+    "title": "BECE Hot Prep (English)",
+    "category": "Exam Preparation",
+    "price": 100,
+    "cover": "assets/bece-hot-prep.jpg",
+    "description": "A focused English study guide for JHS and BECE candidates."
+  },
+  {
+    "id": "reading-for-beginners",
+    "title": "Reading for Beginners",
+    "category": "Early Reading",
+    "price": 80,
+    "cover": "assets/reading-for-beginners.jpg",
+    "description": "A progressive foundation in letter sounds, phonics, blending, words and fluent reading."
+  },
+  {
+    "id": "nii-mysterious-forest",
+    "title": "Nii and the Mysterious Forest",
+    "category": "Children’s Adventure",
+    "price": 80,
+    "cover": "assets/nii-mysterious-forest.jpg",
+    "description": "An exciting first adventure in Nii’s Global Adventures."
+  },
+  {
+    "id": "spiritual-anatomy",
+    "title": "Spiritual Anatomy of Man",
+    "category": "Christian Living",
+    "price": 100,
+    "cover": "assets/spiritual-anatomy.jpg",
+    "description": "Explore the relationship between the human spirit, soul and body."
+  },
+  {
+    "id": "kiss-me-tomorrow",
+    "title": "Kiss Me Tomorrow – True Love Can Wait",
+    "category": "Young Adult Fiction",
+    "price": 100,
+    "cover": "assets/kiss-me-tomorrow.jpg",
+    "description": "A campus story about love, choices, faith and consequences."
+  }
+]

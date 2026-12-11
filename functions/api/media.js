@@ -1,0 +1,2 @@
+import {json} from "../_utils.js";
+export async function onRequestGet({request,env}){const key=new URL(request.url).searchParams.get("key");if(!key||!(/^(covers|videos)\/[a-zA-Z0-9._-]+$/.test(key)))return json({message:"Not found"},404);const obj=await env.BOOKS_BUCKET.get(key);if(!obj)return json({message:"Not found"},404);const h=new Headers();obj.writeHttpMetadata(h);h.set("Cache-Control","public, max-age=3600");return new Response(obj.body,{headers:h})}

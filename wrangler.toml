@@ -1,0 +1,7 @@
+name = "zionite-global-publications"
+compatibility_date = "2026-12-11"
+pages_build_output_dir = "."
+
+[[r2_buckets]]
+binding = "BOOKS_BUCKET"
+bucket_name = "zionite-books"
