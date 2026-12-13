@@ -5,4 +5,18 @@ export async function sign(value,secret){const key=await crypto.subtle.importKey
 export async function verifySig(value,sig,secret){return (await sign(value,secret))===sig}
 export async function isAdmin(request,env){const cookie=request.headers.get("Cookie")||"";const token=cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith("zionite_admin="))?.slice(14);if(!token||!env.ADMIN_SESSION_SECRET)return false;const [payload,sig]=token.split(".");if(!payload||!sig||!(await verifySig(payload,sig,env.ADMIN_SESSION_SECRET)))return false;try{const obj=JSON.parse(atob(payload.replace(/-/g,"+").replace(/_/g,"/")));return obj.exp>Date.now()}catch{return false}}
 export function cleanProduct(p){return {id:p.id,title:p.title,category:p.category,price:p.price,cover:p.cover||"",description:p.description||"",digital_file:p.digital_file||"",video_url:p.video_url||""}}
-export async function getCatalog(env){return catalog(env)}
+export export async function catalog(env){
+
+  if(!env.BOOKS_BUCKET) return DEFAULT_BOOKS;
+
+  try {
+
+    const data=await env.BOOKS_BUCKET.get("data/catalog.json");
+
+    if(data) return await data.json();
+
+  } catch(e) {}
+
+  return DEFAULT_BOOKS;
+
+}
