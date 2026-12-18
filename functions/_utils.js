@@ -50,17 +50,58 @@ export const DEFAULT_BOOKS = [
   }
 ];
 
-export async function catalog(env) {
-  if (!env.BOOKS_BUCKET) return DEFAULT_BOOKS;
-
-  try {
-    const data = await env.BOOKS_BUCKET.get("data/catalog.json");
-    if (data) return await data.json();
-  } catch (error) {
-    // Use default catalogue if storage is unavailable.
+function storageConfig(env) {
+  if (
+    !env.SUPABASE_URL ||
+    !env.SUPABASE_SERVICE_ROLE_KEY ||
+    !env.SUPABASE_BUCKET
+  ) {
+    throw new Error("Supabase storage is not configured.");
   }
 
-  return DEFAULT_BOOKS;
+  return {
+    base: env.SUPABASE_URL.replace(/\/$/, ""),
+    bucket: env.SUPABASE_BUCKET,
+    key: env.SUPABASE_SERVICE_ROLE_KEY
+  };
+}
+
+export async function storageRequest(env, path, options = {}) {
+  const config = storageConfig(env);
+
+  const encodedPath = path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+
+  return fetch(
+    `${config.base}/storage/v1/object/${encodeURIComponent(config.bucket)}/${encodedPath}`,
+    {
+      ...options,
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${config.key}`,
+        ...(options.headers || {})
+      }
+    }
+  );
+}
+
+export async function catalog(env) {
+  try {
+    const response = await storageRequest(
+      env,
+      "data/catalog.json"
+    );
+
+    if (!response.ok) return DEFAULT_BOOKS;
+
+    const data = await response.json();
+
+    return Array.isArray(data) ? data : DEFAULT_BOOKS;
+  } catch {
+    return DEFAULT_BOOKS;
+  }
 }
 
 export async function sign(value, secret) {
