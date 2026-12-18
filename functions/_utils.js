@@ -1,68 +1,69 @@
-export const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), {
+export function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
     status,
     headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
+      "Content-Type": "application/json",
+      ...headers
     }
   });
+}
 
 export const DEFAULT_BOOKS = [
   {
     id: "bece-hot-prep",
     title: "BECE Hot Prep (English)",
-    category: "Exam Preparation",
+    category: "Education",
     price: 100,
     cover: "assets/bece-hot-prep-english.jpg",
-    description: "A focused English study guide for JHS and BECE candidates."
+    description: "A practical English examination preparation book."
   },
   {
     id: "reading-for-beginners",
     title: "Reading for Beginners",
-    category: "Early Reading",
+    category: "Education",
     price: 80,
     cover: "assets/reading-for-beginners.jpg",
-    description: "A progressive foundation in reading."
+    description: "A foundation book for beginner readers."
   },
   {
     id: "nii-mysterious-forest",
     title: "Nii and the Mysterious Forest",
-    category: "Children's Adventure",
+    category: "Children",
     price: 80,
     cover: "assets/nii-mysterious-forest.jpg",
-    description: "An exciting first adventure in Nii's Global Adventures."
+    description: "An exciting children's adventure."
   },
   {
     id: "spiritual-anatomy",
     title: "Spiritual Anatomy of Man",
-    category: "Christian Living",
+    category: "Christian",
     price: 100,
     cover: "assets/spiritual-anatomy.jpg",
-    description: "Explore the relationship between the human spirit, soul and body."
+    description: "An exploration of the human spirit, soul and body."
   },
   {
     id: "kiss-me-tomorrow",
     title: "Kiss Me Tomorrow – True Love Can Wait",
-    category: "Young Adult Fiction",
+    category: "Fiction",
     price: 100,
     cover: "assets/kiss-me-tomorrow.jpg",
-    description: "A campus story about love, choices, faith and consequences."
+    description: "A faith-based campus relationship novel."
   }
 ];
 
 function storageConfig(env) {
-  if (
-    !env.SUPABASE_URL ||
-    !env.SUPABASE_SERVICE_ROLE_KEY ||
-    !env.SUPABASE_BUCKET
-  ) {
-    throw new Error("Supabase storage is not configured.");
+  const url = env.SUPABASE_URL;
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const bucket = env.SUPABASE_BUCKET || "zionite-books";
+
+  if (!url || !key || !bucket) {
+    throw new Error("Supabase Storage is not configured.");
   }
 
   return {
-    base: env.SUPABASE_URL.replace(/\/$/, ""),
-    bucket: env.SUPABASE_BUCKET,
-    key: env.SUPABASE_SERVICE_ROLE_KEY
+    url: url.replace(/\/+$/, ""),
+    key,
+    bucket
   };
 }
 
@@ -71,20 +72,20 @@ export async function storageRequest(env, path, options = {}) {
 
   const encodedPath = path
     .split("/")
-    .map(encodeURIComponent)
+    .map(segment => encodeURIComponent(segment))
     .join("/");
 
-  return fetch(
-    `${config.base}/storage/v1/object/${encodeURIComponent(config.bucket)}/${encodedPath}`,
-    {
-      ...options,
-      headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
-        ...(options.headers || {})
-      }
+  const url =
+    `${config.url}/storage/v1/object/` +
+    `${encodeURIComponent(config.bucket)}/${encodedPath}`;
+
+  return fetch(url, {
+    ...options,
+    headers: {
+      apikey: config.key,
+      ...(options.headers || {})
     }
-  );
+  });
 }
 
 export async function catalog(env) {
@@ -94,7 +95,9 @@ export async function catalog(env) {
       "data/catalog.json"
     );
 
-    if (!response.ok) return DEFAULT_BOOKS;
+    if (!response.ok) {
+      return DEFAULT_BOOKS;
+    }
 
     const data = await response.json();
 
@@ -105,68 +108,96 @@ export async function catalog(env) {
 }
 
 export async function sign(value, secret) {
+  const encoder = new TextEncoder();
+
   const key = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
+    encoder.encode(secret),
+    {
+      name: "HMAC",
+      hash: "SHA-256"
+    },
     false,
     ["sign"]
   );
 
-  const sig = await crypto.subtle.sign(
+  const signature = await crypto.subtle.sign(
     "HMAC",
     key,
-    new TextEncoder().encode(value)
+    encoder.encode(value)
   );
 
-  return btoa(String.fromCharCode(...new Uint8Array(sig)))
+  return btoa(
+    String.fromCharCode(...new Uint8Array(signature))
+  )
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/g, "");
 }
 
-export async function verifySig(value, sig, secret) {
-  return (await sign(value, secret)) === sig;
+export async function verifySig(value, signature, secret) {
+  if (!value || !signature || !secret) {
+    return false;
+  }
+
+  const expected = await sign(value, secret);
+
+  return expected === signature;
 }
 
 export async function isAdmin(request, env) {
+  if (!env.ADMIN_SESSION_SECRET) {
+    return false;
+  }
+
   const cookie = request.headers.get("Cookie") || "";
 
-  const token = cookie.split(";")
-    .map(x => x.trim())
-    .find(x => x.startsWith("zionite_admin="))
-    ?.slice(14);
+  const match = cookie.match(/(?:^|;\s*)zionite_admin=([^;]+)/);
 
-  if (!token || !env.ADMIN_SESSION_SECRET) return false;
+  if (!match) {
+    return false;
+  }
 
-  const [payload, sig] = token.split(".");
+  const parts = match[1].split(".");
 
-  if (!payload || !sig) return false;
+  if (parts.length !== 2) {
+    return false;
+  }
 
-  if (!(await verifySig(payload, sig, env.ADMIN_SESSION_SECRET))) {
+  const [payload, signature] = parts;
+
+  if (!(await verifySig(
+    payload,
+    signature,
+    env.ADMIN_SESSION_SECRET
+  ))) {
     return false;
   }
 
   try {
-    const obj = JSON.parse(
-      atob(payload.replace(/-/g, "+").replace(/_/g, "/"))
+    const decoded = JSON.parse(
+      atob(
+        payload
+          .replace(/-/g, "+")
+          .replace(/_/g, "/")
+      )
     );
 
-    return obj.exp > Date.now();
+    return decoded.exp > Date.now();
   } catch {
     return false;
   }
 }
 
-export function cleanProduct(p) {
+export function cleanProduct(product) {
   return {
-    id: p.id,
-    title: p.title,
-    category: p.category,
-    price: p.price,
-    cover: p.cover || "",
-    description: p.description || "",
-    digital_file: p.digital_file || "",
-    video_url: p.video_url || ""
+    id: product.id,
+    title: product.title,
+    category: product.category,
+    price: product.price,
+    cover: product.cover,
+    description: product.description,
+    digital_file: product.digital_file || "",
+    video_url: product.video_url || ""
   };
 }
