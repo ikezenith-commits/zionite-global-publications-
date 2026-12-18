@@ -1,2 +1,90 @@
 import {json,sign,catalog} from "../_utils.js";
-export async function onRequestGet({request,env}){const ref=new URL(request.url).searchParams.get("reference");if(!ref||!env.PAYSTACK_SECRET_KEY||!env.DOWNLOAD_TOKEN_SECRET)return json({status:false,message:"Payment verification is not configured."},400);const r=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(ref),{headers:{Authorization:`Bearer ${env.PAYSTACK_SECRET_KEY}`}});const d=await r.json();if(!r.ok||!d.status)return json({status:false,message:"Could not verify payment."},502);if(d.data.status!=="success")return json({status:false,payment_status:d.data.status,message:"Payment has not been confirmed."});const p=(await catalog(env)).find(x=>x.id===d.data.metadata?.product_id);if(!p||d.data.currency!=="GHS"||Number(d.data.amount)!==Math.round(Number(p.price)*100))return json({status:false,message:"The payment details do not match this order. Please contact support."},400);if(!p.digital_file)return json({status:true,payment_status:"success",message:"Payment confirmed. Contact Zionite Publications for delivery."});const payload=btoa(JSON.stringify({ref,product_id:p.id,exp:Date.now()+30*60*1000})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");const sig=await sign(payload,env.DOWNLOAD_TOKEN_SECRET);return json({status:true,payment_status:"success",download_url:`/api/download?token=${payload}.${sig}`,expires_in_minutes:30})}
+
+export async function onRequestGet({request,env}) {
+  try {
+    const ref = new URL(request.url).searchParams.get("reference");
+
+    const paystackSecret =
+      env.PAYSTACK_SECRET_KEY ||
+      env["Paystack Live Secret Key"];
+
+    if (!ref || !paystackSecret || !env.DOWNLOAD_TOKEN_SECRET) {
+      return json({
+        status:false,
+        message:"Payment verification is not configured."
+      },400);
+    }
+
+    const r = await fetch(
+      "https://api.paystack.co/transaction/verify/" + encodeURIComponent(ref),
+      {
+        headers: {
+          Authorization:`Bearer ${paystackSecret}`
+        }
+      }
+    );
+
+    const d = await r.json();
+
+    if (!r.ok || !d.status) {
+      return json({
+        status:false,
+        message:"Could not verify payment."
+      },502);
+    }
+
+    if (d.data.status !== "success") {
+      return json({
+        status:false,
+        payment_status:d.data.status,
+        message:"Payment has not been confirmed."
+      });
+    }
+
+    const p = (await catalog(env))
+      .find(x => x.id === d.data.metadata?.product_id);
+
+    if (
+      !p ||
+      d.data.currency !== "GHS" ||
+      Number(d.data.amount) !== Math.round(Number(p.price)*100)
+    ) {
+      return json({
+        status:false,
+        message:"The payment details do not match this order. Please contact support."
+      },400);
+    }
+
+    if (!p.digital_file) {
+      return json({
+        status:true,
+        payment_status:"success",
+        message:"Payment confirmed. Contact Zionite Publications for delivery."
+      });
+    }
+
+    const payload = btoa(JSON.stringify({
+      ref,
+      product_id:p.id,
+      exp:Date.now()+30*60*1000
+    }))
+    .replace(/\+/g,"-")
+    .replace(/\//g,"_")
+    .replace(/=+$/g,"");
+
+    const sig = await sign(payload,env.DOWNLOAD_TOKEN_SECRET);
+
+    return json({
+      status:true,
+      payment_status:"success",
+      download_url:`/api/download?token=${payload}.${sig}`,
+      expires_in_minutes:30
+    });
+
+  } catch {
+    return json({
+      status:false,
+      message:"Payment verification failed."
+    },500);
+  }
+}
