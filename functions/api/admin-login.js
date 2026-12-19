@@ -4,9 +4,7 @@ export async function onRequestPost({request,env}) {
 
   if (!env.ADMIN_PASSWORD || !env.ADMIN_SESSION_SECRET) {
     return json({
-      message: "Admin secrets diagnostic",
-      ADMIN_PASSWORD: Boolean(env.ADMIN_PASSWORD),
-      ADMIN_SESSION_SECRET: Boolean(env.ADMIN_SESSION_SECRET)
+      message: `ADMIN_PASSWORD: ${Boolean(env.ADMIN_PASSWORD)} | ADMIN_SESSION_SECRET: ${Boolean(env.ADMIN_SESSION_SECRET)}`
     },503);
   }
 
