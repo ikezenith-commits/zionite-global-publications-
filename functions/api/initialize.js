@@ -6,13 +6,18 @@ export async function onRequestPost(context) {
   env["Paystack Live Secret Key"];
 
   if (!paystackSecret) {
-    return new Response(JSON.stringify({
-      message: "Paystack secret not detected."
-    }), {
-      status: 503,
-      headers: { "Content-Type": "application/json" }
-    });
-  }
+  return new Response(JSON.stringify({
+    message: "Paystack secret not detected.",
+    diagnostic: {
+      availableBindings: Object.keys(env),
+      paystackSecretKey: Boolean(env.PAYSTACK_SECRET_KEY),
+      oldSecretName: Boolean(env["Paystack Live Secret Key"])
+    }
+  }), {
+    status: 503,
+    headers: { "Content-Type": "application/json" }
+  });
+}
 
   try {
     const { email, product_id } = await context.request.json();
