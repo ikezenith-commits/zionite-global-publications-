@@ -1,5 +1,10 @@
 export async function onRequestPost(context) {
-  const paystackSecret = context.env.PAYSTACK_LIVE_SECRET;
+  const env = context.env || {};
+
+  const paystackSecret =
+    env.PAYSTACK_LIVE_SECRET ||
+    env.PAYSTACK_SECRET_KEY ||
+    env["Paystack Live Secret Key"];
 
   const headers = {
     "Content-Type": "application/json"
@@ -7,7 +12,7 @@ export async function onRequestPost(context) {
 
   if (!paystackSecret) {
     return new Response(JSON.stringify({
-      message: "Payment service is not configured. Contact Zionite Publications."
+      message: "Payment configuration needs attention."
     }), {
       status: 503,
       headers
