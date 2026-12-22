@@ -1,8 +1,7 @@
 export async function onRequestPost(context) {
   const env = context.env;
 
-  const paystackSecret =
-  env.PAYSTACK_LIVE_SECRET;
+  const paystackSecret = env.PAYSTACK_LIVE_SECRET;
 
   if (!paystackSecret) {
   const names = Object.keys(env)
