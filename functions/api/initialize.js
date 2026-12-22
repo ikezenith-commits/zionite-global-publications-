@@ -6,13 +6,12 @@ export async function onRequestPost(context) {
   env["Paystack Live Secret Key"];
 
   if (!paystackSecret) {
+  const names = Object.keys(env)
+    .filter(key => key.toLowerCase().includes("paystack"));
+
   return new Response(JSON.stringify({
-    message: "Paystack secret not detected.",
-    diagnostic: {
-      availableBindings: Object.keys(env),
-      paystackSecretKey: Boolean(env.PAYSTACK_SECRET_KEY),
-      oldSecretName: Boolean(env["Paystack Live Secret Key"])
-    }
+    message: "PAYSTACK BINDING DIAGNOSTIC: " +
+      (names.length ? names.join(", ") : "NO PAYSTACK BINDING FOUND")
   }), {
     status: 503,
     headers: { "Content-Type": "application/json" }
