@@ -1,30 +1,28 @@
 export async function onRequestPost(context) {
-  const env = context.env;
+  const paystackSecret = context.env.PAYSTACK_LIVE_SECRET;
 
-  const paystackSecret = env.PAYSTACK_LIVE_SECRET;
+  const headers = {
+    "Content-Type": "application/json"
+  };
 
   if (!paystackSecret) {
-  const names = Object.keys(env)
-    .filter(key => key.toLowerCase().includes("paystack"));
-
-  return new Response(JSON.stringify({
-    message: "PAYSTACK BINDING DIAGNOSTIC: " +
-      (names.length ? names.join(", ") : "NO PAYSTACK BINDING FOUND")
-  }), {
-    status: 503,
-    headers: { "Content-Type": "application/json" }
-  });
-}
+    return new Response(JSON.stringify({
+      message: "Payment service is not configured. Contact Zionite Publications."
+    }), {
+      status: 503,
+      headers
+    });
+  }
 
   try {
     const { email, product_id } = await context.request.json();
 
     if (!email || !product_id) {
       return new Response(JSON.stringify({
-        message: "Email and product ID are required."
+        message: "Please provide your email and select a book."
       }), {
         status: 400,
-        headers: { "Content-Type": "application/json" }
+        headers
       });
     }
 
@@ -55,19 +53,19 @@ export async function onRequestPost(context) {
 
     if (!product) {
       return new Response(JSON.stringify({
-        message: "Product not found."
+        message: "Selected book was not found."
       }), {
         status: 404,
-        headers: { "Content-Type": "application/json" }
+        headers
       });
     }
 
-    const payment = await fetch(
+    const response = await fetch(
       "https://api.paystack.co/transaction/initialize",
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${paystackSecret}`,
+          "Authorization": `Bearer ${paystackSecret}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -84,14 +82,14 @@ export async function onRequestPost(context) {
       }
     );
 
-    const result = await payment.json();
+    const result = await response.json();
 
-    if (!payment.ok || !result.status) {
+    if (!response.ok || !result.status) {
       return new Response(JSON.stringify({
-        message: result.message || "Payment initialization failed."
+        message: result.message || "Paystack payment initialization failed."
       }), {
         status: 502,
-        headers: { "Content-Type": "application/json" }
+        headers
       });
     }
 
@@ -100,15 +98,16 @@ export async function onRequestPost(context) {
       authorization_url: result.data.authorization_url,
       reference: result.data.reference
     }), {
-      headers: { "Content-Type": "application/json" }
+      status: 200,
+      headers
     });
 
   } catch (error) {
     return new Response(JSON.stringify({
-      message: "Payment initialization error."
+      message: "Unable to initialize payment. Please try again."
     }), {
       status: 500,
-      headers: { "Content-Type": "application/json" }
+      headers
     });
   }
 }
