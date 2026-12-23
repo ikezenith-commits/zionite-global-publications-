@@ -4,7 +4,7 @@ export async function onRequestPost(context) {
   const paystackSecret =
     env.PAYSTACK_LIVE_SECRET ||
     env.PAYSTACK_SECRET_KEY ||
-    env["Paystack Live Secret Key"];
+    env["Paystack Live Secret Key."]
 
   const headers = {
     "Content-Type": "application/json"
