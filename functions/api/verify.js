@@ -5,8 +5,12 @@ export async function onRequestGet({request,env}) {
     const ref = new URL(request.url).searchParams.get("reference");
 
     const paystackSecret =
-      env.PAYSTACK_SECRET_KEY ||
-      env["Paystack Live Secret Key"];
+  env.PAYSTACK_SECRET_KEY ||
+  env.PAYSTACK_LIVE_SECRET ||
+  env["Paystack Live Secret Key."] ||
+  env["Paystack Live Secret Key"];
+      
+  
 
     if (!ref || !paystackSecret || !env.DOWNLOAD_TOKEN_SECRET) {
       return json({
