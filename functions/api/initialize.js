@@ -17,7 +17,6 @@ export async function onRequestPost(context) {
 
   for (const name of secretNames) {
     const value = env[name];
-
     if (typeof value === "string" && value.trim()) {
       paystackSecret = value.trim();
       break;
@@ -27,56 +26,32 @@ export async function onRequestPost(context) {
   if (!paystackSecret) {
     return new Response(JSON.stringify({
       message: "Payment configuration needs attention. Please contact Zionite Publications."
-    }), {
-      status: 503,
-      headers
-    });
+    }), { status: 503, headers });
   }
 
   try {
     const { email, product_id } = await context.request.json();
 
+    const products = {
+      "bece-hot-prep": { name: "BECE Hot Prep (English)", price: 100 },
+      "reading-for-beginners": { name: "Reading for Beginners", price: 80 },
+      "nii-mysterious-forest": { name: "Nii and the Mysterious Forest", price: 80 },
+      "spiritual-anatomy": { name: "Spiritual Anatomy of Man", price: 100 },
+      "kiss-me-tomorrow": { name: "Kiss Me Tomorrow", price: 100 }
+    };
+
     if (!email || !product_id) {
       return new Response(JSON.stringify({
         message: "Please provide your email and select a book."
-      }), {
-        status: 400,
-        headers
-      });
+      }), { status: 400, headers });
     }
-
-    const products = {
-      "bece-hot-prep": {
-        name: "BECE Hot Prep (English)",
-        price: 100
-      },
-      "reading-for-beginners": {
-        name: "Reading for Beginners",
-        price: 80
-      },
-      "nii-mysterious-forest": {
-        name: "Nii and the Mysterious Forest",
-        price: 80
-      },
-      "spiritual-anatomy": {
-        name: "Spiritual Anatomy of Man",
-        price: 100
-      },
-      "kiss-me-tomorrow": {
-        name: "Kiss Me Tomorrow",
-        price: 100
-      }
-    };
 
     const product = products[product_id];
 
     if (!product) {
       return new Response(JSON.stringify({
         message: "Selected book was not found."
-      }), {
-        status: 404,
-        headers
-      });
+      }), { status: 404, headers });
     }
 
     const response = await fetch(
@@ -105,28 +80,19 @@ export async function onRequestPost(context) {
 
     if (!response.ok || !result.status) {
       return new Response(JSON.stringify({
-        message: result.message || "Paystack payment initialization failed."
-      }), {
-        status: 502,
-        headers
-      });
+        message: result.message || "Paystack initialization failed."
+      }), { status: 502, headers });
     }
 
     return new Response(JSON.stringify({
       status: true,
       authorization_url: result.data.authorization_url,
       reference: result.data.reference
-    }), {
-      status: 200,
-      headers
-    });
+    }), { status: 200, headers });
 
   } catch (error) {
     return new Response(JSON.stringify({
       message: "Unable to initialize payment. Please try again."
-    }), {
-      status: 500,
-      headers
-    });
+    }), { status: 500, headers });
   }
 }
