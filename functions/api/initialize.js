@@ -12,7 +12,7 @@ export async function onRequestPost(context) {
 
   if (!paystackSecret) {
     return new Response(JSON.stringify({
-      message: "Payment configuration needs attention."
+      message: `DIAGNOSTIC: LIVE_SECRET=${Boolean(env.PAYSTACK_LIVE_SECRET)} | SECRET_KEY=${Boolean(env.PAYSTACK_SECRET_KEY)} | NAMED_SECRET=${Boolean(env["Paystack Live Secret Key."])}`
     }), {
       status: 503,
       headers
