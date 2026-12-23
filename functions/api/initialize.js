@@ -92,7 +92,7 @@ export async function onRequestPost(context) {
           amount: Math.round(product.price * 100),
           currency: "GHS",
           channels: ["card", "mobile_money"],
-          callback_url: "https://zionitegh.pages.dev/payment-success.html",
+          callback_url: "https://zionitegh.pages.dev/success.html",
           metadata: {
             product_id,
             product_name: product.name
