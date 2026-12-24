@@ -3,20 +3,22 @@ export function json(data, status = 200, headers = {}) {
     status,
     headers: {
       "Content-Type": "application/json",
+      "Cache-Control": "no-store",
       ...headers
     }
   });
 }
 
-// Resolve administrator secrets, allowing spaces and punctuation
-// in existing Cloudflare binding names.
+// Administrator secrets
 export function adminSecrets(env) {
   const entries = Object.entries(env || {});
 
   function findSecret(target) {
     const found = entries.find(([name, value]) => {
       const normalized = name.toUpperCase().replace(/[^A-Z0-9]/g, "");
-      return normalized === target && typeof value === "string" && value.length > 0;
+      return normalized === target &&
+        typeof value === "string" &&
+        value.length > 0;
     });
 
     return found ? found[1] : "";
@@ -28,6 +30,7 @@ export function adminSecrets(env) {
   };
 }
 
+// Default Zionite Publications catalogue
 export const DEFAULT_BOOKS = [
   {
     id: "bece-hot-prep",
@@ -71,6 +74,7 @@ export const DEFAULT_BOOKS = [
   }
 ];
 
+// Supabase configuration
 function storageConfig(env) {
   const url = env.SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
@@ -87,6 +91,7 @@ function storageConfig(env) {
   };
 }
 
+// Supabase Storage request
 export async function storageRequest(env, path, options = {}) {
   const config = storageConfig(env);
 
@@ -102,15 +107,20 @@ export async function storageRequest(env, path, options = {}) {
   return fetch(url, {
     ...options,
     headers: {
+      ...(options.headers || {}),
       apikey: config.key,
-      ...(options.headers || {})
+      Authorization: `Bearer ${config.key}`
     }
   });
 }
 
+// Retrieve book catalogue
 export async function catalog(env) {
   try {
-    const response = await storageRequest(env, "data/catalog.json");
+    const response = await storageRequest(
+      env,
+      "data/catalog.json"
+    );
 
     if (!response.ok) {
       return DEFAULT_BOOKS;
@@ -119,11 +129,13 @@ export async function catalog(env) {
     const data = await response.json();
 
     return Array.isArray(data) ? data : DEFAULT_BOOKS;
+
   } catch {
     return DEFAULT_BOOKS;
   }
 }
 
+// Generate secure administrator signatures
 export async function sign(value, secret) {
   const encoder = new TextEncoder();
 
@@ -152,6 +164,7 @@ export async function sign(value, secret) {
     .replace(/=+$/g, "");
 }
 
+// Verify administrator signature
 export async function verifySig(value, signature, secret) {
   if (!value || !signature || !secret) {
     return false;
@@ -162,6 +175,7 @@ export async function verifySig(value, signature, secret) {
   return expected === signature;
 }
 
+// Verify administrator session
 export async function isAdmin(request, env) {
   const { session } = adminSecrets(env);
 
@@ -170,7 +184,10 @@ export async function isAdmin(request, env) {
   }
 
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\s*)zionite_admin=([^;]+)/);
+
+  const match = cookie.match(
+    /(?:^|;\s*)zionite_admin=([^;]+)/
+  );
 
   if (!match) {
     return false;
@@ -194,11 +211,13 @@ export async function isAdmin(request, env) {
     );
 
     return decoded.exp > Date.now();
+
   } catch {
     return false;
   }
 }
 
+// Standardise book information
 export function cleanProduct(product) {
   return {
     id: product.id,
