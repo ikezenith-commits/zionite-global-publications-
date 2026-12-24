@@ -1,38 +1,57 @@
-import {json,sign} from "../_utils.js";
+import { json, sign, adminSecrets } from "../_utils.js";
 
-export async function onRequestPost({request,env}) {
+export async function onRequestPost({ request, env }) {
+  const { password: adminPassword, session } = adminSecrets(env);
 
-  if (!env.ADMIN_PASSWORD || !env.ADMIN_SESSION_SECRET) {
+  if (!adminPassword || !session) {
     return json({
-      message: `ADMIN_PASSWORD: ${Boolean(env.ADMIN_PASSWORD)} | ADMIN_SESSION_SECRET: ${Boolean(env.ADMIN_SESSION_SECRET)}`
-    },503);
+      success: false,
+      message: "Administrator configuration is incomplete."
+    }, 503);
   }
 
-  const {password} = await request.json();
+  let body;
 
-  if (typeof password !== "string" || password !== env.ADMIN_PASSWORD) {
-    return json({message:"Incorrect password."},401);
+  try {
+    body = await request.json();
+  } catch {
+    return json({
+      success: false,
+      message: "Invalid request."
+    }, 400);
+  }
+
+  if (body.password !== adminPassword) {
+    return json({
+      success: false,
+      message: "Incorrect administrator password."
+    }, 401);
   }
 
   const payload = btoa(JSON.stringify({
-    exp: Date.now() + 8 * 60 * 60 * 1000
-  })).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+    exp: Date.now() + 28800000
+  }))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
 
-  const sig = await sign(payload,env.ADMIN_SESSION_SECRET);
+  const signature = await sign(payload, session);
 
-  return new Response(JSON.stringify({ok:true}),{
-    headers:{
-      "Content-Type":"application/json",
-      "Set-Cookie":`zionite_admin=${payload}.${sig}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`
-    }
+  return json({
+    success: true,
+    message: "Administrator login successful."
+  }, 200, {
+    "Set-Cookie":
+      `zionite_admin=${payload}.${signature}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`
   });
 }
 
-export async function onRequestDelete() {
-  return new Response(JSON.stringify({ok:true}),{
-    headers:{
-      "Content-Type":"application/json",
-      "Set-Cookie":"zionite_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
-    }
+export async function onRequestDelete({}) {
+  return json({
+    success: true,
+    message: "Administrator logged out."
+  }, 200, {
+    "Set-Cookie":
+      "zionite_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
   });
 }
