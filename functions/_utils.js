@@ -8,6 +8,26 @@ export function json(data, status = 200, headers = {}) {
   });
 }
 
+// Resolve administrator secrets, allowing spaces and punctuation
+// in existing Cloudflare binding names.
+export function adminSecrets(env) {
+  const entries = Object.entries(env || {});
+
+  function findSecret(target) {
+    const found = entries.find(([name, value]) => {
+      const normalized = name.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      return normalized === target && typeof value === "string" && value.length > 0;
+    });
+
+    return found ? found[1] : "";
+  }
+
+  return {
+    password: findSecret("ADMINPASSWORD"),
+    session: findSecret("ADMINSESSIONSECRET")
+  };
+}
+
 export const DEFAULT_BOOKS = [
   {
     id: "bece-hot-prep",
@@ -90,10 +110,7 @@ export async function storageRequest(env, path, options = {}) {
 
 export async function catalog(env) {
   try {
-    const response = await storageRequest(
-      env,
-      "data/catalog.json"
-    );
+    const response = await storageRequest(env, "data/catalog.json");
 
     if (!response.ok) {
       return DEFAULT_BOOKS;
@@ -146,12 +163,13 @@ export async function verifySig(value, signature, secret) {
 }
 
 export async function isAdmin(request, env) {
-  if (!env.ADMIN_SESSION_SECRET) {
+  const { session } = adminSecrets(env);
+
+  if (!session) {
     return false;
   }
 
   const cookie = request.headers.get("Cookie") || "";
-
   const match = cookie.match(/(?:^|;\s*)zionite_admin=([^;]+)/);
 
   if (!match) {
@@ -166,21 +184,13 @@ export async function isAdmin(request, env) {
 
   const [payload, signature] = parts;
 
-  if (!(await verifySig(
-    payload,
-    signature,
-    env.ADMIN_SESSION_SECRET
-  ))) {
+  if (!(await verifySig(payload, signature, session))) {
     return false;
   }
 
   try {
     const decoded = JSON.parse(
-      atob(
-        payload
-          .replace(/-/g, "+")
-          .replace(/_/g, "/")
-      )
+      atob(payload.replace(/-/g, "+").replace(/_/g, "/"))
     );
 
     return decoded.exp > Date.now();
