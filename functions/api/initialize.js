@@ -15,9 +15,12 @@ export async function onRequestPost(context) {
 
   let paystackSecret = "";
 
-  for (const name of secretNames) {
-    const value = env[name];
-    if (typeof value === "string" && value.trim()) {
+  for (const [key, value] of Object.entries(env)) {
+    if (
+      secretNames.includes(key.trim()) &&
+      typeof value === "string" &&
+      value.trim()
+    ) {
       paystackSecret = value.trim();
       break;
     }
