@@ -1,24 +1,23 @@
 export async function onRequestGet({ env }) {
-  const names = [
-    "PAYSTACK_SECRET_KEY",
-    "PAYSTACK_LIVE_SECRET",
-    "Paystack Live Secret Key.",
-    "Paystack Live Secret Key"
-  ];
+  const checks = {};
 
-  const results = {};
+  for (const [key, value] of Object.entries(env)) {
+    const name = key.trim().replace(/\.$/, "");
 
-  for (const name of names) {
-    results[name] =
-      typeof env[name] === "string" &&
-      env[name].trim().length > 0;
+    if (
+      ["PAYSTACK_SECRET_KEY", "PAYSTACK_LIVE_SECRET",
+       "Paystack Live Secret Key", "DOWNLOAD_TOKEN_SECRET"].includes(name)
+    ) {
+      checks[name] = typeof value === "string" && value.trim().length > 0;
+    }
   }
 
   return new Response(JSON.stringify({
-    diagnostic: "Zionite Paystack",
-    secrets: results,
-    available_binding_names: Object.keys(env),
-    any_secret_detected: Object.values(results).some(Boolean)
+    checks,
+    paystack_detected: Object.entries(checks).some(
+      ([name, found]) => name !== "DOWNLOAD_TOKEN_SECRET" && found
+    ),
+    download_secret_detected: checks.DOWNLOAD_TOKEN_SECRET === true
   }, null, 2), {
     headers: {
       "Content-Type": "application/json",
