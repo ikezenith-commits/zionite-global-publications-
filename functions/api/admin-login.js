@@ -5,7 +5,7 @@ adminSecrets,
 isAdmin
 } from “../_utils.js”;
 
-// Check whether an administrator is already logged in
+// Check administrator session
 export async function onRequestGet({ request, env }) {
 if (!(await isAdmin(request, env))) {
 return json({
