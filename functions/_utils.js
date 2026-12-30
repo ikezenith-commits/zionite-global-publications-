@@ -1,4 +1,4 @@
-“use strict”;
+"use strict";
 
 // JSON response
 export function json(data, status = 200, headers = {}) {
