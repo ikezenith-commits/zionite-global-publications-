@@ -1,4 +1,4 @@
-import { json, sign, adminSecrets, isAdmin } from “../_utils.js”;
+import { json, sign, adminSecrets, isAdmin } from "../_utils.js";
 
 export async function onRequestGet({ request, env }) {
 if (!(await isAdmin(request, env))) {
