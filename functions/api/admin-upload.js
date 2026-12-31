@@ -35,9 +35,14 @@ export async function onRequestPost({ request, env }) {
     if (!response.ok) {
       const detail = await response.text();
       return json({
-        message: "Upload failed.",
-        detail: detail.slice(0, 500)
-      }, 502);
+  ok: false,
+  message: "Upload failed.",
+  detail: detail.slice(0, 500),
+  status: response.status,
+  path
+}, 502);
+      
+        
     }
     return json({ ok: true, path });
   } catch (error) {
