@@ -1,5 +1,3 @@
-Filename: bookstore-manager.html
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +5,7 @@ Filename: bookstore-manager.html
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Bookstore Manager | Zionite Publications</title>
+
 <style>
 :root {
   --gold: #d6ad55;
@@ -14,7 +13,9 @@ Filename: bookstore-manager.html
   --panel: #1c1c1c;
   --line: #393329;
 }
+
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   padding: 20px;
@@ -22,12 +23,15 @@ body {
   color: #f5f0e5;
   font: 15px Arial, sans-serif;
 }
+
 main {
   max-width: 850px;
   margin: auto;
   display: none;
 }
+
 h1, h2 { color: var(--gold); }
+
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -35,6 +39,7 @@ h1, h2 { color: var(--gold); }
   flex-wrap: wrap;
   gap: 10px;
 }
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -42,12 +47,14 @@ h1, h2 { color: var(--gold); }
   padding: 20px;
   margin-bottom: 20px;
 }
+
 label {
   display: block;
   margin: 14px 0 6px;
   color: var(--gold);
 }
-input, textarea, select {
+
+input, textarea {
   width: 100%;
   padding: 12px;
   border: 1px solid var(--line);
@@ -55,10 +62,9 @@ input, textarea, select {
   background: #101010;
   color: white;
 }
-input[type="file"] {
-  padding: 9px;
-}
+
 textarea { min-height: 90px; }
+
 button {
   padding: 11px 17px;
   margin: 10px 5px 0 0;
@@ -69,19 +75,24 @@ button {
   font-weight: bold;
   cursor: pointer;
 }
+
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
 .status {
   margin-top: 12px;
   color: var(--gold);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
+
 .small {
   color: #aaa;
   font-size: 13px;
 }
+
 .book {
   border: 1px solid var(--line);
   padding: 14px;
@@ -89,6 +100,7 @@ button:disabled {
   border-radius: 7px;
   min-height: 125px;
 }
+
 .book img {
   width: 75px;
   height: 100px;
@@ -96,92 +108,116 @@ button:disabled {
   float: left;
   margin-right: 15px;
 }
+
 .book::after {
   content: "";
   display: block;
   clear: both;
 }
+
 .danger {
   background: #8b2929;
   color: white;
 }
 </style>
 </head>
+
 <body>
+
 <main id="manager">
+
 <div class="topbar">
   <div>
     <h1>Zionite Publications</h1>
     <p class="small">Bookstore Manager</p>
   </div>
+
   <button type="button" id="logoutButton" class="danger">
     Log out
   </button>
 </div>
+
 <section class="panel">
+
 <h2 id="heading">Add a Book</h2>
+
 <form id="bookForm">
+
 <input type="hidden" id="bookId">
+
 <label for="title">Book Title</label>
 <input id="title" type="text" required>
+
 <label for="category">Category</label>
 <input id="category" type="text" required>
+
 <label for="price">Price (GH₵)</label>
 <input id="price" type="number" min="0" step="0.01" required>
+
 <label for="description">Description</label>
 <textarea id="description"></textarea>
+
 <label for="coverFile">Book Cover</label>
-<input
-  id="coverFile"
-  type="file"
-  accept="image/jpeg,image/png,image/webp"
->
+<input id="coverFile" type="file"
+accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+
 <p class="small">
-Only select a cover when you want to upload or replace the existing cover.
+Leave empty to preserve the existing cover.
 </p>
+
 <label for="bookFile">Manuscript (PDF or EPUB)</label>
-<input
-  id="bookFile"
-  type="file"
-  accept=".pdf,.epub,application/pdf,application/epub+zip"
->
+<input id="bookFile" type="file"
+accept=".pdf,.epub,application/pdf,application/epub+zip">
+
 <p class="small">
-Uploading a manuscript does not replace the existing book cover.
-Leave this field empty if you are not uploading a manuscript.
+Select your manuscript here. Uploading a manuscript does not replace the existing cover.
+Maximum file size: 25 MB.
 </p>
+
 <label for="videoUrl">Video URL (optional)</label>
-<input
-  id="videoUrl"
-  type="url"
-  placeholder="https://..."
->
+<input id="videoUrl" type="url" placeholder="https://...">
+
 <button type="submit" id="saveButton">
 Save Book
 </button>
+
 <button type="button" id="clearButton">
 Clear Form
 </button>
+
 <div class="status" id="formStatus"></div>
+
 </form>
 </section>
+
 <section class="panel">
+
 <h2>Existing Books</h2>
+
 <button type="button" id="refreshButton">
 Refresh Books
 </button>
+
 <div class="status" id="listStatus"></div>
 <div id="bookList"></div>
+
 </section>
+
 </main>
+
 <script>
 (() => {
 "use strict";
+
 const $ = id => document.getElementById(id);
+
 const BOOKS_API = "/api/admin-books";
 const UPLOAD_API = "/api/admin-upload";
 const LOGIN_API = "/api/admin-login";
+
 let books = [];
-// Verify administrator session.
+
+// Administrator authentication
 async function verifyAdministrator() {
   try {
     const response = await fetch(LOGIN_API, {
@@ -189,124 +225,188 @@ async function verifyAdministrator() {
       credentials: "same-origin",
       cache: "no-store"
     });
+
     if (!response.ok) {
       window.location.replace("/admin.html");
       return;
     }
+
     const data = await response.json();
+
     if (!data.success) {
       window.location.replace("/admin.html");
       return;
     }
+
     $("manager").style.display = "block";
+
     await loadBooks();
+
   } catch (error) {
     $("manager").style.display = "none";
-    $("formStatus").textContent =
-      "Authentication error: " + error.message;
+    console.error("Authentication error:", error);
   }
 }
-// API helper.
+
+// API helper with complete error details
 async function api(url, options = {}) {
+
   let response;
+
   try {
     response = await fetch(url, {
       credentials: "same-origin",
       cache: "no-store",
       ...options
     });
+
   } catch (error) {
-    throw new Error("Network error: " + error.message);
+    throw new Error("Network connection failed: " + error.message);
   }
+
   const responseText = await response.text();
+
   let data = {};
+
   try {
     data = responseText ? JSON.parse(responseText) : {};
   } catch {
     data = {};
   }
+
   if (response.status === 401) {
     window.location.replace("/admin.html");
     throw new Error("Administrator login required.");
   }
+
   if (!response.ok) {
-    throw new Error(
-      data.message ||
-      data.error ||
-      "Server error: " + response.status
-    );
+
+    const details = [
+      data.message || data.error || "Server request failed.",
+      data.status ? "HTTP status: " + data.status : "HTTP status: " + response.status,
+      data.detail ? "Details: " + data.detail : "",
+      !data.detail && responseText ? responseText : ""
+    ].filter(Boolean).join("\n");
+
+    throw new Error(details);
   }
+
   return data;
 }
-// Upload a file.
+
+// File upload
 async function upload(file, kind) {
+
   if (!file) return "";
+
+  if (file.size > 25 * 1024 * 1024) {
+    throw new Error("File exceeds the 25 MB upload limit.");
+  }
+
   const form = new FormData();
+
   form.append("file", file);
   form.append("kind", kind);
+
   const result = await api(UPLOAD_API, {
     method: "POST",
     body: form
   });
+
   if (!result.ok || !result.path) {
+
     throw new Error(
-      result.message ||
-      result.error ||
-      "File upload failed."
+      (result.message || "Upload failed.") +
+      "\nHTTP status: " + (result.status || "Unknown") +
+      "\nDetails: " + (result.detail || "No additional details.")
     );
   }
+
   return result.path;
 }
-// Clear form.
+
+// Clear form
 function clearForm() {
+
   $("bookForm").reset();
+
   $("bookId").value = "";
+
   $("heading").textContent = "Add a Book";
+
   $("saveButton").textContent = "Save Book";
+
   $("formStatus").textContent = "";
 }
-// Load catalogue.
+
+// Load books
 async function loadBooks() {
+
   $("listStatus").textContent = "Loading books...";
+
   try {
+
     const result = await api(BOOKS_API);
+
     if (!Array.isArray(result)) {
       throw new Error("Invalid catalogue response.");
     }
+
     books = result;
+
     displayBooks();
+
     $("listStatus").textContent =
       books.length + " book(s) loaded.";
+
   } catch (error) {
+
     $("listStatus").textContent = error.message;
   }
 }
-// Display books.
+
+// Display catalogue
 function displayBooks() {
+
   const list = $("bookList");
+
   list.innerHTML = "";
+
   books.forEach(book => {
+
     const item = document.createElement("div");
     item.className = "book";
+
     const cover = document.createElement("img");
+
     cover.src = book.cover || "/assets/book-placeholder.svg";
     cover.alt = book.title || "Book cover";
+
     const title = document.createElement("h3");
     title.textContent = book.title || "Untitled";
+
     const price = document.createElement("p");
+
     price.textContent =
       "GH₵" + Number(book.price || 0).toFixed(2);
+
     const manuscript = document.createElement("p");
+
     manuscript.textContent = book.digital_file
       ? "Manuscript uploaded"
       : "Manuscript not uploaded";
+
     const edit = document.createElement("button");
+
     edit.textContent = "Edit";
     edit.onclick = () => editBook(book);
+
     const remove = document.createElement("button");
+
     remove.textContent = "Delete";
     remove.className = "danger";
     remove.onclick = () => deleteBook(book.id);
+
     item.append(
       cover,
       title,
@@ -315,79 +415,121 @@ function displayBooks() {
       edit,
       remove
     );
+
     list.appendChild(item);
   });
 }
-// Edit book.
+
+// Edit book
 function editBook(book) {
+
   $("bookId").value = book.id || "";
   $("title").value = book.title || "";
   $("category").value = book.category || "";
   $("price").value = book.price ?? "";
   $("description").value = book.description || "";
   $("videoUrl").value = book.video_url || "";
+
   $("heading").textContent = "Edit Book";
+
   $("saveButton").textContent = "Update Book";
+
   $("formStatus").textContent =
-    "Editing: " + book.title +
-    ". Existing cover and manuscript will be preserved unless replaced.";
+    "Editing " + book.title +
+    ". Existing files will be preserved unless replaced.";
+
   window.scrollTo({
     top: 0,
     behavior: "smooth"
   });
 }
-// Delete book.
+
+// Delete book
 async function deleteBook(id) {
+
   if (!confirm("Are you sure you want to delete this book?")) {
     return;
   }
+
   try {
+
     await api(
       BOOKS_API + "?id=" + encodeURIComponent(id),
       { method: "DELETE" }
     );
+
     $("listStatus").textContent = "Book deleted successfully.";
+
     await loadBooks();
+
   } catch (error) {
+
     $("listStatus").textContent = error.message;
   }
 }
-// Save or update book.
+
+// Save or update book
 $("bookForm").addEventListener("submit", async event => {
+
   event.preventDefault();
+
   const button = $("saveButton");
+
   button.disabled = true;
+
   $("formStatus").textContent = "Preparing book...";
+
   try {
+
     const existing = books.find(
       book => book.id === $("bookId").value
     );
-    // Preserve existing files.
+
+    // Preserve existing files
     let cover = existing?.cover || "";
     let digital_file = existing?.digital_file || "";
+
     const selectedCover = $("coverFile").files[0];
     const selectedBook = $("bookFile").files[0];
-    // Upload cover only if selected.
+
+    // Upload cover only when selected
     if (selectedCover) {
+
       $("formStatus").textContent = "Uploading book cover...";
+
       cover = await upload(selectedCover, "cover");
     }
-    // Upload manuscript independently.
+
+    // Upload manuscript independently
     if (selectedBook) {
-      $("formStatus").textContent = "Uploading manuscript...";
+
+      $("formStatus").textContent =
+        "Uploading manuscript. Please wait...";
+
       digital_file = await upload(selectedBook, "book");
     }
+
     const book = {
+
       id: $("bookId").value || undefined,
+
       title: $("title").value.trim(),
+
       category: $("category").value.trim(),
+
       price: Number($("price").value),
+
       description: $("description").value.trim(),
+
       cover,
+
       digital_file,
+
       video_url: $("videoUrl").value.trim()
     };
+
     $("formStatus").textContent = "Saving book details...";
+
     const result = await api(BOOKS_API, {
       method: "POST",
       headers: {
@@ -395,43 +537,63 @@ $("bookForm").addEventListener("submit", async event => {
       },
       body: JSON.stringify(book)
     });
+
     if (!result.ok) {
       throw new Error(
         result.message || "Could not save book."
       );
     }
+
     $("formStatus").textContent =
       "Book saved successfully.";
+
     clearForm();
+
     await loadBooks();
+
   } catch (error) {
+
     $("formStatus").textContent =
-      "Operation failed: " + error.message;
+      "OPERATION FAILED:\n" + error.message;
+
   } finally {
+
     button.disabled = false;
   }
 });
-// Clear form.
+
+// Clear form
 $("clearButton").addEventListener("click", clearForm);
-// Refresh catalogue.
+
+// Refresh catalogue
 $("refreshButton").addEventListener("click", loadBooks);
-// Logout.
+
+// Logout
 $("logoutButton").addEventListener("click", async () => {
+
   const button = $("logoutButton");
+
   button.disabled = true;
+
   try {
+
     await fetch(LOGIN_API, {
       method: "DELETE",
       credentials: "same-origin",
       cache: "no-store"
     });
+
   } finally {
+
     window.location.replace("/admin.html");
   }
 });
-// Start authentication.
+
+// Start authentication
 verifyAdministrator();
+
 })();
 </script>
+
 </body>
 </html>
