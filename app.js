@@ -30,9 +30,7 @@ function getCoverUrl(cover) {
 }
 
 // Generate individual promotional link
-function getBookLink(book) {
-  return window.location.origin +
-    "/book/" + encodeURIComponent(book.id);
+
 }
 
 // Notification
@@ -47,6 +45,9 @@ function toast(message) {
   setTimeout(() => {
     element.style.display = "none";
   }, 5000);
+function getBookLink(book) {
+  return window.location.origin +
+    "/?book=" + encodeURIComponent(book.id) + "#books";
 }
 
 // Add book-detail styling
