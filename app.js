@@ -29,6 +29,12 @@ function getCoverUrl(cover) {
   return cover;
 }
 
+// Generate individual promotional link
+function getBookLink(book) {
+  return window.location.origin +
+    "/book/" + encodeURIComponent(book.id);
+}
+
 // Notification
 function toast(message) {
   const element = document.getElementById("toast");
@@ -41,6 +47,227 @@ function toast(message) {
   setTimeout(() => {
     element.style.display = "none";
   }, 5000);
+}
+
+// Add book-detail styling
+function addPromotionStyles() {
+  if (document.getElementById("promotion-styles")) return;
+
+  const style = document.createElement("style");
+  style.id = "promotion-styles";
+
+  style.textContent = `
+    .book-actions {
+      display:flex;
+      gap:7px;
+      margin-top:12px;
+    }
+
+    .view-book-btn,
+    .share-book-btn {
+      flex:1;
+      padding:10px 5px;
+      border:1px solid #c9a65c;
+      font-size:10px;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    .view-book-btn {
+      background:transparent;
+      color:#d6b66d;
+    }
+
+    .share-book-btn {
+      background:#d0ad63;
+      color:#16120b;
+    }
+
+    .book-modal {
+      position:fixed;
+      inset:0;
+      z-index:1000;
+      background:#000e;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .book-modal.open {
+      display:flex;
+    }
+
+    .book-modal-content {
+      position:relative;
+      background:#171717;
+      border:1px solid #c9a65c;
+      max-width:650px;
+      width:100%;
+      padding:30px;
+      display:grid;
+      grid-template-columns:180px 1fr;
+      gap:25px;
+      max-height:90vh;
+      overflow:auto;
+    }
+
+    .book-modal-content img {
+      width:100%;
+    }
+
+    .book-modal-content h2 {
+      font-family:Georgia,serif;
+      color:#d6b66d;
+    }
+
+    .book-modal-content p {
+      color:#bbb;
+      line-height:1.7;
+      font-size:13px;
+    }
+
+    .book-modal-close {
+      position:absolute;
+      right:12px;
+      top:8px;
+      background:none;
+      color:#d6b66d;
+      border:0;
+      font-size:25px;
+      cursor:pointer;
+    }
+
+    .modal-buy-btn {
+      background:#d0ad63;
+      color:#16120b;
+      border:0;
+      padding:13px 18px;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    @media(max-width:500px) {
+      .book-modal-content {
+        grid-template-columns:1fr;
+        max-width:350px;
+      }
+
+      .book-modal-content img {
+        width:150px;
+        margin:auto;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+}
+
+// Create book-detail modal
+function createBookModal() {
+  if (document.getElementById("book-modal")) return;
+
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="book-modal" id="book-modal">
+      <div class="book-modal-content">
+        <button class="book-modal-close" id="close-book-modal">×</button>
+        <img id="modal-book-cover" src="" alt="Book cover">
+
+        <div>
+          <div class="eyebrow">ZIONITE PUBLICATIONS</div>
+          <h2 id="modal-book-title"></h2>
+          <p id="modal-book-description"></p>
+          <h3 id="modal-book-price"></h3>
+
+          <button class="modal-buy-btn" id="modal-buy-btn">
+            BUY EBOOK →
+          </button>
+        </div>
+      </div>
+    </div>
+  `);
+
+  const modal = document.getElementById("book-modal");
+
+  document.getElementById("close-book-modal")
+    .addEventListener("click", closeBookModal);
+
+  modal.addEventListener("click", event => {
+    if (event.target === modal) closeBookModal();
+  });
+}
+
+let currentBooks = [];
+let selectedBook = null;
+
+// Open selected book
+function openBook(book) {
+  if (!book) return;
+
+  selectedBook = book;
+
+  const modal = document.getElementById("book-modal");
+
+  document.getElementById("modal-book-cover").src =
+    getCoverUrl(book.cover);
+
+  document.getElementById("modal-book-title").textContent =
+    book.title;
+
+  document.getElementById("modal-book-description").textContent =
+    book.description || "Discover this publication from Zionite.";
+
+  document.getElementById("modal-book-price").textContent =
+    money(book.price);
+
+  const buyButton = document.getElementById("modal-buy-btn");
+
+  buyButton.onclick = () => {
+    closeBookModal();
+    checkout(buyButton, book.id);
+  };
+
+  modal.classList.add("open");
+
+  history.replaceState(
+    null,
+    "",
+    "/?book=" + encodeURIComponent(book.id) + "#books"
+  );
+}
+
+// Close book detail
+function closeBookModal() {
+  document.getElementById("book-modal").classList.remove("open");
+
+  history.replaceState(null, "", "/#books");
+}
+
+// Share individual book
+async function shareBook(book) {
+  const link = getBookLink(book);
+
+  const shareData = {
+    title: book.title + " | Zionite Publications",
+    text: book.title + "\n" +
+      (book.description || "Discover this book from Zionite Publications."),
+    url: link
+  };
+
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData);
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(link);
+      toast("Book promotional link copied!");
+    } else {
+      window.prompt("Copy this promotional link:", link);
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      toast("Unable to share. Please try again.");
+    }
+  }
 }
 
 // Load bookstore catalogue
@@ -66,6 +293,8 @@ async function loadBooks() {
       throw new Error("Our bookshelf is temporarily unavailable.");
     }
 
+    currentBooks = books;
+
     grid.innerHTML = books.map(book => `
       <article class="book-card">
 
@@ -88,10 +317,7 @@ async function loadBooks() {
         </p>
 
         <div class="book-bottom">
-
-          <span class="price">
-            ${money(book.price)}
-          </span>
+          <span class="price">${money(book.price)}</span>
 
           <button
             class="buy-btn"
@@ -99,6 +325,25 @@ async function loadBooks() {
             type="button"
           >
             BUY EBOOK →
+          </button>
+        </div>
+
+        <div class="book-actions">
+
+          <button
+            class="view-book-btn"
+            data-view="${escapeHtml(book.id)}"
+            type="button"
+          >
+            VIEW BOOK
+          </button>
+
+          <button
+            class="share-book-btn"
+            data-share="${escapeHtml(book.id)}"
+            type="button"
+          >
+            SHARE BOOK ↗
           </button>
 
         </div>
@@ -111,6 +356,39 @@ async function loadBooks() {
         checkout(button, button.dataset.id);
       });
     });
+
+    grid.querySelectorAll(".view-book-btn").forEach(button => {
+      button.addEventListener("click", () => {
+        const book = currentBooks.find(
+          item => item.id === button.dataset.view
+        );
+
+        openBook(book);
+      });
+    });
+
+    grid.querySelectorAll(".share-book-btn").forEach(button => {
+      button.addEventListener("click", () => {
+        const book = currentBooks.find(
+          item => item.id === button.dataset.share
+        );
+
+        shareBook(book);
+      });
+    });
+
+    // Open a book when its promotional link is visited
+    const requestedBook = new URLSearchParams(
+      window.location.search
+    ).get("book");
+
+    if (requestedBook) {
+      const book = currentBooks.find(
+        item => item.id === requestedBook
+      );
+
+      if (book) openBook(book);
+    }
 
   } catch (error) {
 
@@ -133,68 +411,4 @@ async function checkout(button, id) {
   );
 
   if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
-    toast("Please enter a valid email address.");
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "PLEASE WAIT…";
-
-  try {
-
-    const response = await fetch("/api/initialize", {
-      method: "POST",
-
-      headers: {
-        "Content-Type": "application/json"
-      },
-
-      body: JSON.stringify({
-        email,
-        product_id: id
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.authorization_url) {
-      throw new Error(
-        data.message || "Checkout could not be started."
-      );
-    }
-
-    window.location.href = data.authorization_url;
-
-  } catch (error) {
-
-    toast(
-      error.message +
-      " Please contact Zionite Publications."
-    );
-
-    button.disabled = false;
-    button.textContent = "BUY EBOOK →";
-  }
-}
-
-// Mobile navigation
-function setupNavigation() {
-
-  const menuButton = document.querySelector(".menu-toggle");
-  const navigation = document.getElementById("nav");
-
-  if (!menuButton || !navigation) return;
-
-  menuButton.addEventListener("click", () => {
-    navigation.classList.toggle("open");
-  });
-}
-
-// Start website
-document.addEventListener("DOMContentLoaded", () => {
-
-  setupNavigation();
-
-  loadBooks();
-
-});
+    toast("Please enter a
