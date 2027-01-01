@@ -14,6 +14,21 @@ function escapeHtml(value) {
   }[c]));
 }
 
+// Resolve cover image paths
+function getCoverUrl(cover) {
+  if (!cover) return "assets/book-placeholder.svg";
+
+  if (/^https?:\/\//i.test(cover) || cover.startsWith("/")) {
+    return cover;
+  }
+
+  if (cover.startsWith("covers/")) {
+    return "/api/media?key=" + encodeURIComponent(cover);
+  }
+
+  return cover;
+}
+
 // Notification
 function toast(message) {
   const element = document.getElementById("toast");
@@ -56,7 +71,7 @@ async function loadBooks() {
 
         <img
           class="book-cover"
-          src="${escapeHtml(book.cover || 'assets/book-placeholder.svg')}"
+          src="${escapeHtml(getCoverUrl(book.cover))}"
           alt="${escapeHtml(book.title)} cover"
           loading="lazy"
           onerror="this.onerror=null;this.src='assets/book-placeholder.svg';"
@@ -110,7 +125,7 @@ async function loadBooks() {
   }
 }
 
-// Paystack checkout
+// Paystack checkout — preserved
 async function checkout(button, id) {
 
   const email = prompt(
@@ -168,8 +183,6 @@ function setupNavigation() {
   const menuButton = document.querySelector(".menu-toggle");
   const navigation = document.getElementById("nav");
 
-  // Do not stop the rest of the website
-  // if the menu button is absent.
   if (!menuButton || !navigation) return;
 
   menuButton.addEventListener("click", () => {
