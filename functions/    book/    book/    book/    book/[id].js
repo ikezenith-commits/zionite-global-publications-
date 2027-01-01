@@ -33,7 +33,10 @@ export async function onRequestGet({ request, env, params }) {
     : origin + "/" + cover.replace(/^\/+/, "");
 
   const title = escapeHtml(book.title);
-  const description = escapeHtml(book.description);
+  const description = escapeHtml(
+    book.description || "Discover this book from Zionite Publications."
+  );
+
   const link = origin + "/book/" + encodeURIComponent(id);
 
   const html = `<!DOCTYPE html>
@@ -46,14 +49,11 @@ export async function onRequestGet({ request, env, params }) {
 
 <meta name="description" content="${description}">
 
-<link rel="canonical" href="${link}">
-
 <meta property="og:type" content="product">
 <meta property="og:site_name" content="Zionite Publications">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:image" content="${escapeHtml(image)}">
-<meta property="og:image:secure_url" content="${escapeHtml(image)}">
 <meta property="og:image:alt" content="${title} book cover">
 <meta property="og:url" content="${link}">
 
@@ -62,12 +62,22 @@ export async function onRequestGet({ request, env, params }) {
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${escapeHtml(image)}">
 
+<meta http-equiv="refresh" content="0;url=/#books">
+
 </head>
-<body>
+<body style="background:#0d0d0e;color:#d6b66d;font-family:Arial;text-align:center;padding:50px">
+
+<img src="${escapeHtml(image)}" alt="${title}" style="max-width:220px;width:80%">
+
 <h1>${title}</h1>
-<img src="${escapeHtml(image)}" alt="${title}">
+
 <p>${description}</p>
-<p><a href="${origin}/#books">Visit Zionite Publications to explore and purchase this book.</a></p>
+
+<p>
+<a href="/#books" style="color:#d6b66d">
+Explore this book at Zionite Publications
+</a>
+</p>
 
 <script>
 window.location.replace("/#books");
