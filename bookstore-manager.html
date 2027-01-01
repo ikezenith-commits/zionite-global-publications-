@@ -107,6 +107,7 @@ button:disabled {
   object-fit: cover;
   float: left;
   margin-right: 15px;
+  background: #101010;
 }
 
 .book::after {
@@ -119,6 +120,7 @@ button:disabled {
   background: #8b2929;
   color: white;
 }
+
 </style>
 </head>
 
@@ -217,9 +219,45 @@ const LOGIN_API = "/api/admin-login";
 
 let books = [];
 
+// Resolve cover image paths consistently
+function getCoverUrl(cover) {
+
+  if (!cover) {
+    return "/assets/book-placeholder.svg";
+  }
+
+  cover = String(cover).trim();
+
+  // Already a complete URL
+  if (/^https?:\/\//i.test(cover)) {
+    return cover;
+  }
+
+  // Uploaded Supabase cover
+  if (cover.startsWith("covers/") ||
+      cover.startsWith("/covers/")) {
+
+    const key = cover.replace(/^\/+/, "");
+
+    return "/api/media?key=" + encodeURIComponent(key);
+  }
+
+  // Already a media API URL
+  if (cover.startsWith("/api/media?")) {
+    return cover;
+  }
+
+  // Existing local website image
+  return cover.startsWith("/")
+    ? cover
+    : "/" + cover;
+}
+
 // Administrator authentication
 async function verifyAdministrator() {
+
   try {
+
     const response = await fetch(LOGIN_API, {
       method: "GET",
       credentials: "same-origin",
@@ -243,17 +281,20 @@ async function verifyAdministrator() {
     await loadBooks();
 
   } catch (error) {
+
     $("manager").style.display = "none";
+
     console.error("Authentication error:", error);
   }
 }
 
-// API helper with complete error details
+// API helper
 async function api(url, options = {}) {
 
   let response;
 
   try {
+
     response = await fetch(url, {
       credentials: "same-origin",
       cache: "no-store",
@@ -261,7 +302,10 @@ async function api(url, options = {}) {
     });
 
   } catch (error) {
-    throw new Error("Network connection failed: " + error.message);
+
+    throw new Error(
+      "Network connection failed: " + error.message
+    );
   }
 
   const responseText = await response.text();
@@ -275,7 +319,9 @@ async function api(url, options = {}) {
   }
 
   if (response.status === 401) {
+
     window.location.replace("/admin.html");
+
     throw new Error("Administrator login required.");
   }
 
@@ -283,9 +329,8 @@ async function api(url, options = {}) {
 
     const details = [
       data.message || data.error || "Server request failed.",
-      data.status ? "HTTP status: " + data.status : "HTTP status: " + response.status,
-      data.detail ? "Details: " + data.detail : "",
-      !data.detail && responseText ? responseText : ""
+      "HTTP status: " + response.status,
+      data.detail ? "Details: " + data.detail : ""
     ].filter(Boolean).join("\n");
 
     throw new Error(details);
@@ -316,9 +361,7 @@ async function upload(file, kind) {
   if (!result.ok || !result.path) {
 
     throw new Error(
-      (result.message || "Upload failed.") +
-      "\nHTTP status: " + (result.status || "Unknown") +
-      "\nDetails: " + (result.detail || "No additional details.")
+      result.message || "Upload failed."
     );
   }
 
@@ -375,14 +418,24 @@ function displayBooks() {
   books.forEach(book => {
 
     const item = document.createElement("div");
+
     item.className = "book";
 
     const cover = document.createElement("img");
 
-    cover.src = book.cover || "/assets/book-placeholder.svg";
-    cover.alt = book.title || "Book cover";
+    cover.alt = (book.title || "Book") + " cover";
+
+    cover.src = getCoverUrl(book.cover);
+
+    cover.onerror = function() {
+
+      this.onerror = null;
+
+      this.src = "/assets/book-placeholder.svg";
+    };
 
     const title = document.createElement("h3");
+
     title.textContent = book.title || "Untitled";
 
     const price = document.createElement("p");
@@ -399,12 +452,15 @@ function displayBooks() {
     const edit = document.createElement("button");
 
     edit.textContent = "Edit";
+
     edit.onclick = () => editBook(book);
 
     const remove = document.createElement("button");
 
     remove.textContent = "Delete";
+
     remove.className = "danger";
+
     remove.onclick = () => deleteBook(book.id);
 
     item.append(
@@ -424,10 +480,15 @@ function displayBooks() {
 function editBook(book) {
 
   $("bookId").value = book.id || "";
+
   $("title").value = book.title || "";
+
   $("category").value = book.category || "";
+
   $("price").value = book.price ?? "";
+
   $("description").value = book.description || "";
+
   $("videoUrl").value = book.video_url || "";
 
   $("heading").textContent = "Edit Book";
@@ -458,7 +519,8 @@ async function deleteBook(id) {
       { method: "DELETE" }
     );
 
-    $("listStatus").textContent = "Book deleted successfully.";
+    $("listStatus").textContent =
+      "Book deleted successfully.";
 
     await loadBooks();
 
@@ -487,15 +549,18 @@ $("bookForm").addEventListener("submit", async event => {
 
     // Preserve existing files
     let cover = existing?.cover || "";
+
     let digital_file = existing?.digital_file || "";
 
     const selectedCover = $("coverFile").files[0];
+
     const selectedBook = $("bookFile").files[0];
 
     // Upload cover only when selected
     if (selectedCover) {
 
-      $("formStatus").textContent = "Uploading book cover...";
+      $("formStatus").textContent =
+        "Uploading book cover...";
 
       cover = await upload(selectedCover, "cover");
     }
@@ -528,7 +593,8 @@ $("bookForm").addEventListener("submit", async event => {
       video_url: $("videoUrl").value.trim()
     };
 
-    $("formStatus").textContent = "Saving book details...";
+    $("formStatus").textContent =
+      "Saving book details...";
 
     const result = await api(BOOKS_API, {
       method: "POST",
